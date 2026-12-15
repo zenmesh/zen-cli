@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l . )"
+      - name: go vet
+        run: go vet ./...
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test ./... -count=1 -race
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go build ./...
+      - name: smoke — the binary answers
+        run: |
+          go build -o zen ./cmd/zen
+          ./zen version
+          ./zen help >/dev/null
+
+  standalone-supply-chain:
+    name: Standalone — zero private dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: no zenmesh-private imports (the public build must never need them)
+        run: |
+          ! grep -rE '"github.com/zenmesh/(zen-sdk|zen-platform-v1|zen-control|zen-fabric|zen-identity|zen-lock)(/|")' --include="*.go" . || {
+            echo "::error::private zenmesh dependency found"; exit 1; }
+
+  govulncheck:
+    name: Go Vulnerability Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # THE GO-TOOL MECHANISM (the zen-cleaner/zen-sdk precedent): the
+      # analyzer pinned via the go.mod tool directive and built from source
+      # by the module's own toolchain — no pre-built binary mismatch.
+      - run: go get -tool golang.org/x/vuln/cmd/govulncheck@v1.11.0 && go mod tidy
+      - run: go tool govulncheck ./...

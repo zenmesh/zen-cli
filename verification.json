@@ -1,0 +1,54 @@
+{
+  "contract_version": "zen-cli-verification/v1",
+  "profiles": {
+    "fast": {
+      "description": "pre-commit: the fast deterministic commit gate",
+      "steps": ["gofmt", "govet", "build", "test_short", "guards"]
+    },
+    "push": {
+      "description": "pre-push: the full push gate (race + smoke over fast)",
+      "steps": ["gofmt", "govet", "build", "test_short", "race", "smoke", "guards"]
+    }
+  },
+  "guards": {
+    "no_bypass_terms": {
+      "forbid_content": ["allowlist", "skip_check", "disable_gate", "bypass_hook", "HOOK_SKIP"],
+      "scan": [".go", ".yml", ".json"],
+      "reason": "no bypass path exists — the gate cannot exempt anything (including itself)"
+    },
+    "no_shell_scripts": {
+      "forbid_exts": [".sh", ".bash"],
+      "reason": "the tree is Go-only — logic lands in Go programs (cmd/), never shell helpers; the hooks are shims over this gate",
+      "exempt_paths": [],
+      "forbid_in_file": []
+    },
+    "no_private_deps": {
+      "scan": [
+        "github.com/zenmesh/zen-sdk",
+        "github.com/zenmesh/zen-platform-v1",
+        "github.com/zenmesh/zen-control",
+        "github.com/zenmesh/zen-fabric",
+        "github.com/zenmesh/zen-identity",
+        "github.com/zenmesh/zen-lock",
+        "github.com/kube-zen/"
+      ],
+      "reason": "the public build must never need the private trees",
+      "exempt": ["cmd/zencliqueck", "verification.json"]
+    },
+    "stdlib_only": {
+      "tool_directive": "golang.org/x/vuln",
+      "reason": "zero third-party runtime dependencies — the day-0 law; the ONLY allowed require is the govulncheck tool directive"
+    },
+    "no_secrets": {
+      "patterns": [
+        "-----BEGIN [A-Z ]*PRIVATE KEY-----",
+        "(?i)(api[_-]?key|secret|token|passwd|password)\\s*[:=]\\s*['\"][A-Za-z0-9/_\\-]{20,}['\"]"
+      ],
+      "reason": "no secret material in the public tree (the config carries token REFERENCES, never material)"
+    },
+    "no_large_files": {
+      "max_bytes": 1048576,
+      "reason": "binaries and payloads stay out of the public tree (the smoke build writes to /tmp and removes)"
+    }
+  }
+}

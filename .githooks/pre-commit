@@ -1,0 +1,10 @@
+#!/bin/sh
+# Pre-commit hook: the fast deterministic commit gate.
+# All validation semantics live in cmd/zencliqueck + verification.json.
+set -e
+
+# Law: no bypass path exists — bypass vocabulary is a forbidden term
+# enforced by the gate's no_bypass_terms guard.
+
+echo "pre-commit: zencliqueck fast"
+exec go run ./cmd/zencliqueck -profile fast

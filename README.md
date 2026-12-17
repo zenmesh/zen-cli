@@ -55,6 +55,14 @@ operations in your product's operation registry (the CLI column), follow
 the verb vocabulary, and expose `__complete` if you want dynamic
 completion — `zen` delegates to it automatically.
 
+## Development
+
+The repo carries a committed local gate (no bypass path exists): `core.hooksPath` points at `.githooks/`, whose shims run the canonical Go gate — `go run ./cmd/zencliqueck -profile fast|push` (gofmt, vet, build, tests, race, the smoke, and the content guards: **no shell scripts in the tree** — logic lands in Go programs, never bash helpers — no private zenmesh dependencies, stdlib-only go.mod, no secrets, no large files). After cloning:
+
+```
+git config core.hooksPath .githooks
+```
+
 ## License
 
 Apache-2.0

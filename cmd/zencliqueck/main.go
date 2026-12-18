@@ -8,7 +8,7 @@
 // There is deliberately NO exemption mechanism of any kind: the gate cannot
 // waive anything (including itself) from its own checks. Failures exit 1.
 //
-// THE CONTENT LAW (why this gate exists — the owner, 2026-12-17): zen-cli
+// THE CONTENT LAW (why this gate exists): zen-cli
 // is a DISPATCHER whose job is discovering and executing zen-<product>
 // executables; without a committed local gate the tree drifts toward shell
 // scripts, binaries, and private-dependency shortcuts. The tree is
@@ -201,8 +201,8 @@ func runGuards(root string, c *contract) error {
 	}
 
 	var problems []string
-	// NO SHELL SCRIPTS: the tree is Go-only (the owner's law — the
-	// dispatcher must not grow bash/sh helpers; logic lands in Go).
+	// NO SHELL SCRIPTS: the tree is Go-only by design — the dispatcher
+	// must not grow bash/sh helpers; logic lands in Go.
 	for _, rel := range files {
 		ext := strings.ToLower(filepath.Ext(rel))
 		for _, bad := range gs.NoShellScripts.ForbidExts {
